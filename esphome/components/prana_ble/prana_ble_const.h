@@ -174,9 +174,9 @@ struct PranaStatusPacket {
   uint8_t humidity;//60
   short co2;//61-62 //short?
   short voc;//63-64
-  uint8_t unknown10[13];//65-77
-  uint8_t pressure;//78
-  uint8_t unknown11[15];//79-93
+  uint8_t unknown10[12]; //65-76
+  uint16_t pressure;     //77-78
+  uint8_t unknown11[15]; //79-93
   uint8_t unused10;//C0
   uint8_t unknown12;//95
   uint8_t voltage;//96
