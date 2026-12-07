@@ -80,9 +80,24 @@ void PranaBLESensors::on_status(const PranaStatusPacket *data) {
       this->humidity_->publish_state(humidity);
   }
     
-  //TODO: add validation
-  if(this->pressure_ != nullptr)
-    this->pressure_->publish_state(512 + data->pressure);
+  if (this->pressure_ != nullptr)
+  {
+      const uint16_t raw = byteswap(data->pressure);
+      const uint16_t pressure = raw & 0x3FFF;
+  
+      // Atmospheric pressure in mmHg.
+      if (pressure >= 300 && pressure <= 850)
+      {
+          this->pressure_->publish_state(pressure);
+      }
+      else
+      {
+          ESP_LOGW(TAG,
+                   "Invalid pressure: %u mmHg (raw: 0x%04X)",
+                   static_cast<unsigned>(pressure),
+                   static_cast<unsigned>(raw));
+      }
+  }
 
   if(this->tvoc_ != nullptr)
     this->tvoc_->publish_state(byteswap(data->voc) & 0x7fff);
@@ -90,10 +105,13 @@ void PranaBLESensors::on_status(const PranaStatusPacket *data) {
   if(this->co2_ != nullptr)
     this->co2_->publish_state(byteswap(data->co2) & 0x3fff);
 
-  if(!this->parent_->is_connected())
-    this->voltage_->publish_state({});
-  else if(this->voltage_ != nullptr && data->voltage > 0)
-    this->voltage_->publish_state(data->voltage);
+  if (this->voltage_ != nullptr)
+  {
+      if (!this->parent_->is_connected())
+          this->voltage_->publish_state(NAN);
+      else if (data->voltage > 0)
+          this->voltage_->publish_state(data->voltage);
+  }
     
   if(this->frequency_ != nullptr && data->frequency > 0)
     this->frequency_->publish_state(data->frequency);
